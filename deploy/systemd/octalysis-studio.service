@@ -1,0 +1,16 @@
+[Unit]
+Description=Octalysis Course Studio API Server (我愛玩・八爪課程設計室)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/octalysis/server
+EnvironmentFile=/var/www/octalysis/server/.env
+ExecStart=/usr/bin/node /var/www/octalysis/server/dist/index.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "subjects": [
+    {
+      "key": "chinese",
+      "subject": "國語文",
+      "core_competencies": 9,
+      "learning_performance": 100,
+      "learning_content": 70
+    },
+    {
+      "key": "english",
+      "subject": "英語文",
+      "core_competencies": 6,
+      "learning_performance": 105,
+      "learning_content": 27
+    },
+    {
+      "key": "math",
+      "subject": "數學",
+      "core_competencies": 9,
+      "learning_performance": 58,
+      "learning_content": 100
+    },
+    {
+      "key": "life",
+      "subject": "生活",
+      "core_competencies": 9,
+      "learning_performance": 30,
+      "learning_content": 23
+    },
+    {
+      "key": "science",
+      "subject": "自然科學",
+      "core_competencies": 9,
+      "learning_performance": 38,
+      "learning_content": 126
+    },
+    {
+      "key": "social",
+      "subject": "社會",
+      "core_competencies": 9,
+      "learning_performance": 43,
+      "learning_content": 47
+    },
+    {
+      "key": "arts",
+      "subject": "藝術",
+      "core_competencies": 9,
+      "learning_performance": 27,
+      "learning_content": 14
+    },
+    {
+      "key": "health_pe",
+      "subject": "健康與體育",
+      "core_competencies": 9,
+      "learning_performance": 113,
+      "learning_content": 144
+    },
+    {
+      "key": "integrative",
+      "subject": "綜合活動",
+      "core_competencies": 9,
+      "learning_performance": 27,
+      "learning_content": 68
+    },
+    {
+      "key": "indigenous",
+      "subject": "本土語文（原住民族語文）",
+      "core_competencies": 9,
+      "learning_performance": 84,
+      "learning_content": 46
+    },
+    {
+      "key": "tech_info_elem",
+      "subject": "科技與資訊",
+      "core_competencies": 0,
+      "learning_performance": 40,
+      "learning_content": 33
+    }
+  ],
+  "issues_19_total_items": 173
+}

@@ -1,0 +1,21 @@
+{
+  "name": "octalysis-course-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "我愛玩・八爪課程設計室 — 國小遊戲化課程 Octalysis 分析與 108 課綱校訂課程生成平台",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "test": "npm run test -w shared",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

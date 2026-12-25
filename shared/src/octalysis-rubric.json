@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0.0",
+  "brand": "我愛玩・八爪課程設計室",
+  "philosophy": "我愛玩（從愛出發 · 探訪自我 · 玩創未來）",
+  "framework": "Yu-kai Chou Octalysis Framework — Taiwan Elementary Education Calibration",
+  "scoring_meta": {
+    "per_drive_min": 0,
+    "per_drive_max": 10,
+    "octalysis_max": 800,
+    "formula_description": "Official Octalysis Score = sum(CD_i^2 for i in 1..8), range 0–800; Elementary Composite Score (0–100) = White Hat (CD1+CD2+CD3)*1.6 [48] + Balanced (CD4+CD5)*1.4 [28] + Curiosity CD7*1.2 [12] + Scarcity min(CD6,7) [7] + Safe-Guardrail CD8 curve [5] (2–5 pts = 5, 0–1 or 6–7 = 3, >=8 = 0).",
+    "tiers": [
+      {
+        "min_score_100": 85,
+        "grade": "S",
+        "label": "八爪全開・玩創典範",
+        "summary": "動機結構飽滿、白帽與內在好奇心兼具，孩子能自然投入並產生長效遷移。"
+      },
+      {
+        "min_score_100": 72,
+        "grade": "A",
+        "label": "玩心盎然・具高投入魅力",
+        "summary": "已具備清晰的遊戲化骨架與亮點核心驅動力，微調弱項即可邁向典範課程。"
+      },
+      {
+        "min_score_100": 58,
+        "grade": "B",
+        "label": "初具雛形・待點燃內在動機",
+        "summary": "已有部分活動趣味或任務機制，但尚未形成完整的玩家旅程與自主創造迴圈。"
+      },
+      {
+        "min_score_100": 40,
+        "grade": "C",
+        "label": "偏重講述・需注入遊戲化引擎",
+        "summary": "以傳統講授與單向學習單為主，建議從使命情境（CD1）與自主探索（CD3/CD7）切入活化。"
+      },
+      {
+        "min_score_100": 0,
+        "grade": "D",
+        "label": "純傳統教案・極具遊戲化升級空間",
+        "summary": "尚未納入遊戲化動機設計，只要導入低負擔的任務世界觀與關卡回饋，就能大幅提升課堂投入度。"
+      }
+    ]
+  },
+  "elementary_health_rules": {
+    "white_hat_healthy_min_pct": 55,
+    "white_hat_caution_min_pct": 45,
+    "intrinsic_healthy_min_pct": 45,
+    "cd8_caution_threshold": 7,
+    "pbl_trap_rule": {
+      "description": "偵測是否落入『點數、貼紙、排行榜（PBL）』淺層外在獎勵陷阱：CD2 偏高但 CD1、CD3、CD5 均偏低。",
+      "cd2_min": 7,
+      "cd1_max": 4,
+      "cd3_max": 4,
+      "cd5_max": 4
+    },
+    "badges": {
+      "healthy": "🟢 白帽穩健",
+      "caution": "🟡 動機略失衡",
+      "warning": "🔴 黑帽過重／須留意兒少心理"
+    }
+  },
+  "player_journey_phases": [
+    {
+      "id": "discovery",
+      "name_zh": "探索階段（Discovery）",
+      "classroom_meaning": "課程開啟前或第 1 節前 10 分鐘：如何用懸念、故事或生活謎題勾起孩子「好想玩！」的期待？"
+    },
+    {
+      "id": "onboarding",
+      "name_zh": "入門階段（Onboarding）",
+      "classroom_meaning": "第 1–2 節課：規則是否 3 分鐘內就能懂？是否讓所有程度孩子（含扶助生）都能快速體驗第一次成功？"
+    },
+    {
+      "id": "scaffolding",
+      "name_zh": "養成階段（Scaffolding）",
+      "classroom_meaning": "中段核心探究週次：任務是否隨能力升級而有漸進挑戰？是否有自主選擇、合作解題與即時回饋循環？"
+    },
+    {
+      "id": "endgame",
+      "name_zh": "終局階段（Endgame）",
+      "classroom_meaning": "期末收尾與遷移：是否有真實觀眾的成果展演（GRASPS）、自我反思儀式與帶出教室的生活實踐？"
+    }
+  ],
+  "core_drives": [
+    {
+      "id": "CD1",
+      "key": "cd1",
+      "number": 1,
+      "name_zh": "史詩意義與使命感",
+      "short_zh": "史詩使命",
+      "name_en": "Epic Meaning & Calling",
+      "hat": "white",
+      "brain": "center",
+      "octagon_slot": "top",
+      "angle_deg": -90,
+      "elementary_focus": "孩子是否被賦予有尊嚴、有意義的角色與真實任務（如小小生態守護者、校園故事記者、社區導覽員），感受到「我在做一件能幫助別人／世界的事」，而非只是完成老師交代的作業？",
+      "scoring_anchors": {
+        "0-2": "無情境包裝，單純以學科知識講解或練習題進行。",
+        "3-4": "僅有口頭鼓勵或零散主題名稱，但活動本身與使命感脫節。",
+        "5-6": "有明確故事背景或角色設定，但在中後段活動中淡化。",
+        "7-8": "貫穿全課程的真實角色與利他任務，能連結校園、家鄉或社會需求。",
+        "9-10": "強烈且真誠的使命敘事，孩子自主認同角色，成品對真實世界（學弟妹、社區、環境）產生實質正向影響。"
+      },
+      "classroom_techniques": [
+        "【委託信導入】開課第 1 節由校長、社區耆老或虛擬角色寄來「正式任務委託書」",
+        "【真實利他目標】將學習成品設定為「做給低年級學弟妹玩的桌遊／給社區看的導覽地圖」",
+        "【英雄身份徽章】幫每位孩子設計專屬職稱（植物偵探、節能工程師、故事魔導師）"
+      ],
+      "elementary_guardrails": "使命感需貼近國小生的生活尺幅，避免過於遙遠宏大的口號或說教感。"
+    },
+    {
+      "id": "CD2",
+      "key": "cd2",
+      "number": 2,
+      "name_zh": "發展與成就感",
+      "short_zh": "發展成就",
+      "name_en": "Development & Accomplishment",
+      "hat": "white",
+      "brain": "left",
+      "octagon_slot": "top-left",
+      "angle_deg": -135,
+      "elementary_focus": "是否具備可視化的進步階梯、難度適中的關卡挑戰與具體過關回饋，讓基礎生與資優生都能在自己的最近發展區體驗「我升級了、我做到了」？",
+      "scoring_anchors": {
+        "0-2": "只有期末一次紙筆測驗或單一分數，缺乏階段進展感。",
+        "3-4": "有零星加分或貼紙，但與實際能力成長連結薄弱。",
+        "5-6": "有分階段任務或學習單闖關，但缺乏差異化難度與可視化進度。",
+        "7-8": "具備清晰的關卡路徑、技能樹或分層挑戰（基礎／進階／彩蛋），每次克服困難皆有具體肯定。",
+        "9-10": "精準鷹架搭配成長型檢核（Rubrics 轉化為段位徽章），孩子能親眼看見自己從新手蛻變為專家的軌跡。"
+      },
+      "classroom_techniques": [
+        "【冒險進度地圖】教室牆面或手冊內頁設有 4–6 個關卡站點，完成即蓋章解鎖",
+        "【三層任務卡】提供銅牌（基礎鷹架）、銀牌（核心達標）、金牌（延伸彩蛋）自主挑戰",
+        "【技能升級徽章】將 108 課綱學習表現轉化為具體可點亮的技能圖示（如『提問力 Lv.2』）"
+      ],
+      "elementary_guardrails": "避免淪為無意義的集點換獎品或單一分數排名，應把獎勵緊扣「真實能力突破」而非單純聽話乖巧。"
+    },
+    {
+      "id": "CD3",
+      "key": "cd3",
+      "number": 3,
+      "name_zh": "賦予創造力與回饋",
+      "short_zh": "創造回饋",
+      "name_en": "Empowerment of Creativity & Feedback",
+      "hat": "white",
+      "brain": "right",
+      "octagon_slot": "top-right",
+      "angle_deg": -45,
+      "elementary_focus": "學生是否擁有真正的「選擇權」與「創作空間」（不只單一標準答案），且在嘗試、犯錯與調整的過程中，能即時獲得來自同儕、教具或老師的正向回饋？",
+      "scoring_anchors": {
+        "0-2": "全班統一做法與單一標準答案，學生只需照步驟複製。",
+        "3-4": "僅在結尾留一點著色或裝飾空間，核心探究仍高度封閉。",
+        "5-6": "提供 2–3 種表達方式可選，但缺乏試誤與迭代優化的回饋循環。",
+        "7-8": "學生可自選探究主題、策略工具或呈現媒介，並安排原型測試→同儕回饋→改版的創作循環。",
+        "9-10": "高度開放的「玩法自創」空間，孩子甚至能設計題目、規則或解決方案反過來挑戰同儕與老師。"
+      },
+      "classroom_techniques": [
+        "【任務選單（Choice Board）】同一目標提供 3 種完成路徑（畫圖解說、拍短片、實物模型）自由挑選",
+        "【草圖快閃互評】成品完成前先辦 5 分鐘「兩顆星一個願望」試玩回饋，馬上修改再升級",
+        "【我來出題關卡】讓高階或已完成的學生設計下一關的謎題或加分挑戰給同學破關"
+      ],
+      "elementary_guardrails": "低年級給「有限選項（2–3 選 1）」避免選擇癱瘓；回饋要具體指向作品策略而非評價個人聰明與否。"
+    },
+    {
+      "id": "CD4",
+      "key": "cd4",
+      "number": 4,
+      "name_zh": "所有權與佔有慾",
+      "short_zh": "所有權感",
+      "name_en": "Ownership & Possession",
+      "hat": "balanced",
+      "brain": "left",
+      "octagon_slot": "left",
+      "angle_deg": 180,
+      "elementary_focus": "孩子是否擁有屬於自己的專屬載體、角色裝備、探究基地或可持續累積的個人／小組作品集，產生「這是我的寶貝、我想把它做得更好」的投入感？",
+      "scoring_anchors": {
+        "0-2": "學習單寫完交給老師批改收走，學生對產出缺乏歸屬感。",
+        "3-4": "有個人學習本，但版面固定制式，缺乏客製化與累積感。",
+        "5-6": "有個人作品或小組海報，但跨週次之間沒有累積或延續演化。",
+        "7-8": "擁有貫穿整學期的專屬載體（如探險手冊、班級共同地圖、角色裝備卡），每週解鎖新頁面或元件。",
+        "9-10": "學生親手命名、客製化並持續經營自己的知識資產或實體／數位空間，課後仍主動維護與珍藏。"
+      },
+      "classroom_techniques": [
+        "【專屬探險手冊／護照】封面由孩子自畫徽章與代號，整學期收集線索貼紙與觀察筆記",
+        "【小隊基地命名與隊旗】分組先共創隊名、口號與小隊識別符號，建立團隊歸屬",
+        "【圖鑑收集冊】將每週學會的概念或發現的校園物種做成可收集交換的卡片圖鑑"
+      ],
+      "elementary_guardrails": "確保所有權建立在『創作與耕耘』上，避免因為家庭經濟資源差異造成不公平的道具比較。"
+    },
+    {
+      "id": "CD5",
+      "key": "cd5",
+      "number": 5,
+      "name_zh": "社交影響與同理心",
+      "short_zh": "社交同理",
+      "name_en": "Social Influence & Relatedness",
+      "hat": "balanced",
+      "brain": "right",
+      "octagon_slot": "right",
+      "angle_deg": 0,
+      "elementary_focus": "課程是否善用國小生重視同儕連結的天性，透過異質合作分工、師徒互助、欣賞展演或跨代／社區互動，建立溫暖支持與正向影響力？",
+      "scoring_anchors": {
+        "0-2": "全程各自獨立作業，缺乏小組互動或同儕交流。",
+        "3-4": "雖有分組座位，但實際上仍是各做各的或由少數人包辦。",
+        "5-6": "有基本小組討論與上台報告，但角色分工與互助誘因不夠明確。",
+        "7-8": "設計互補式團隊角色（隊長、紀錄官、畫師、材料師）與同儕欣賞機制，讓每個孩子都被團隊需要。",
+        "9-10": "不僅組內高度協作，更延伸至跨班、學伴、家長或社區的真實互動共創，培養深層同理與公共發表力。"
+      },
+      "classroom_techniques": [
+        "【拼圖式角色分工】每組 4 人各有不可替代職責（偵查員、繪圖師、發言官、時間守門員）且輪流擔任",
+        "【畫廊漫步＋讚美便條】把作品貼滿教室，每人拿 3 張亮點貼紙去肯定同學最棒的巧思",
+        "【全班共鬥目標】用「全班累積合作能量解鎖大慶典」取代「小組互相扣分競爭」"
+      ],
+      "elementary_guardrails": "嚴禁設計會導致排擠弱勢生或公開墊底的零和排行榜；分組合作必備防搭便車與保護安靜孩子的機制。"
+    },
+    {
+      "id": "CD6",
+      "key": "cd6",
+      "number": 6,
+      "name_zh": "稀缺性與迫切感",
+      "short_zh": "稀缺迫切",
+      "name_en": "Scarcity & Impatience",
+      "hat": "black",
+      "brain": "left",
+      "octagon_slot": "bottom-left",
+      "angle_deg": 135,
+      "elementary_focus": "是否適度運用「階段解鎖、限時快閃、名額體驗或預約制」來營造節奏感與期待感，而不是把整學期講義一次發完讓孩子失去新鮮感？",
+      "scoring_anchors": {
+        "0-2": "節奏平鋪直敘，無時間框或階段解鎖設計。",
+        "3-4": "偶爾有課堂計時，但缺乏期待感或稀缺體驗設計。",
+        "5-6": "有清楚的節奏倒數與階段開放（例如完成前置任務才開放下週神秘工具）。",
+        "7-8": "善用『預約解鎖』『限定場域探訪』『快閃加分站』製造正向期待，且不致引發焦慮。",
+        "9-10": "極高強度限時或極度稀缺門檻（注意：國小課堂達 9–10 分反而可能造成焦慮或排斥，宜審慎評估）。"
+      },
+      "classroom_techniques": [
+        "【階段封蠟解鎖】下一關卡的線索卡封在信封裡，達標後才當場拆封",
+        "【快閃能量時間】課堂中段設 8 分鐘「腦力風暴衝刺」，配輕快節奏音樂提升專注",
+        "【限定專家預約】每組本節課有 2 張「向老師／高手求救券」，促使組內先討論再提問"
+      ],
+      "elementary_guardrails": "國小生不宜承受高壓倒數或「搶不到就沒資格學習」的資源稀缺；應以『期待解鎖』取代『焦慮催逼』。"
+    },
+    {
+      "id": "CD7",
+      "key": "cd7",
+      "number": 7,
+      "name_zh": "未知性與好奇心",
+      "short_zh": "未知好奇",
+      "name_en": "Unpredictability & Curiosity",
+      "hat": "black",
+      "brain": "right",
+      "octagon_slot": "bottom-right",
+      "angle_deg": 45,
+      "elementary_focus": "課堂是否藏有懸念提問、神祕線索、隨機事件卡、戶外實境發現或反直覺現象，讓孩子眼神發亮、迫不及待想探究「接下來會發生什麼」？",
+      "scoring_anchors": {
+        "0-2": "每節流程完全一樣、答案一目了然，毫無懸念與驚喜。",
+        "3-4": "開頭偶爾有猜謎或影片，但進入核心活動後迅速回到可預測的照本宣科。",
+        "5-6": "設計有懸念提問或 1–2 次探索驚喜，能維持部分新鮮感。",
+        "7-8": "融合神秘箱、反直覺實驗、命運機會卡或校園實境尋寶，讓好奇心驅動孩子主動發問與驗證。",
+        "9-10": "高妙的敘事反轉與多層彩蛋探索，每一週都留有「下回待續」的鉤子，孩子下課還在討論。"
+      },
+      "classroom_techniques": [
+        "【神秘黑箱／謎題引入】只露出一部分線索（聲音、局部照片、實物觸摸）讓孩子先猜想再驗證",
+        "【機會與命運事件卡】分組實作或經營模擬時抽一張突發狀況卡（例如「下大雨了，戶外計畫怎麼應變？」）",
+        "【校園彩蛋線索】在校園實境角落藏 QR Code 或提示牌，結合走讀與童軍追蹤記號"
+      ],
+      "elementary_guardrails": "未知性要服務於『探究與思考』，避免變成純粹靠運氣抽盲盒、偏離學習目標的賭博感。"
+    },
+    {
+      "id": "CD8",
+      "key": "cd8",
+      "number": 8,
+      "name_zh": "損失與避免",
+      "short_zh": "守護防損",
+      "name_en": "Loss & Avoidance",
+      "hat": "black",
+      "brain": "center",
+      "octagon_slot": "bottom",
+      "angle_deg": 90,
+      "elementary_focus": "在國小場域應轉化為「正向守護感」（如共同維持班級生態樹不枯萎、不讓小隊連續探索紀錄中斷），而非懲罰式扣分或剝奪權益。",
+      "scoring_anchors": {
+        "0-2": "無特別守護或防損機制（對國小白帽課程而言，低分反而是安全且正常的）。",
+        "3-5": "溫和的正向守護機制（例如維持小隊能量值、保護故事中的虛擬家園不受污染）。",
+        "6-7": "具明顯緊迫感的守護任務或階段截止機制，須確認學生承受度與補救空間。",
+        "8-10": "高強度損失威脅（如倒扣分數、取消下課、公開處罰或失敗重來）——國小教育強烈警示區，應立即柔化！"
+      },
+      "classroom_techniques": [
+        "【生態守護值（非懲罰）】把真實環保或節能行動連結到故事中「守護森林不生病」，隨時可透過合作行動補回",
+        "【機會保存卡】提供「復活／補救任務」而非永久淘汰，確保犯錯是安全的學習過程"
+      ],
+      "elementary_guardrails": "紅線：絕不使用剝奪下課、公開扣點羞辱、連坐處罰或讓低成就學生陷入習得無助的設計。國小階段 CD8 維持 2–5 分最健康！"
+    }
+  ],
+  "gamification_themes": [
+    {
+      "id": "expedition",
+      "name_zh": "🧭 實境探險／童軍闖關",
+      "tagline": "貼合「我愛玩」、戶外體驗與童軍精神，重視實地踏查、小隊合作與關卡解鎖",
+      "target_drives": ["CD1", "CD2", "CD5", "CD7"],
+      "typical_props": ["探險護照手冊", "小隊任務卡", "校園實境線索牌", "能力徽章印章"]
+    },
+    {
+      "id": "mystery",
+      "name_zh": "🔍 情境解謎／偵探調查",
+      "tagline": "從懸念事件出發，透過觀察、訪談、蒐證與推理揭開真相，點燃高度好奇心",
+      "target_drives": ["CD1", "CD3", "CD7", "CD2"],
+      "typical_props": ["案件委託檔案袋", "線索收集卡", "推理白板", "真相發表會"]
+    },
+    {
+      "id": "community",
+      "name_zh": "🏘️ 角色扮演／社區守護經營",
+      "tagline": "化身小小公民、策展人或守護者，長期經營基地並為真實觀眾解決問題",
+      "target_drives": ["CD1", "CD4", "CD5", "CD3"],
+      "typical_props": ["角色職稱名牌", "基地規劃藍圖", "合作能量表", "社區／家長成果展"]
+    },
+    {
+      "id": "maker",
+      "name_zh": "🎨 創客工坊／故事共創",
+      "tagline": "高度賦予創造力與迭代回饋，動手做出能被別人實際遊玩或使用的作品",
+      "target_drives": ["CD3", "CD4", "CD2", "CD5"],
+      "typical_props": ["原型設計圖紙", "試玩回饋貼紙", "作品圖鑑卡", "創客博覽會攤位"]
+    }
+  ],
+  "grade_stage_rules": {
+    "1": { "stage": "第一學習階段", "elastic_min": 2, "elastic_max": 4, "force_life_domain": true, "default_weeks": 20, "minutes_per_period": 40 },
+    "2": { "stage": "第一學習階段", "elastic_min": 2, "elastic_max": 4, "force_life_domain": true, "default_weeks": 20, "minutes_per_period": 40 },
+    "3": { "stage": "第二學習階段", "elastic_min": 3, "elastic_max": 6, "force_life_domain": false, "default_weeks": 20, "minutes_per_period": 40 },
+    "4": { "stage": "第二學習階段", "elastic_min": 3, "elastic_max": 6, "force_life_domain": false, "default_weeks": 20, "minutes_per_period": 40 },
+    "5": { "stage": "第三學習階段", "elastic_min": 4, "elastic_max": 7, "force_life_domain": false, "default_weeks": 20, "minutes_per_period": 40 },
+    "6": { "stage": "第三學習階段", "elastic_min": 4, "elastic_max": 7, "force_life_domain": false, "default_weeks": 20, "minutes_per_period": 40 }
+  }
+}
