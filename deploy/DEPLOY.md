@@ -8,13 +8,13 @@
 
 ```bash
 ssh gavin@95.217.152.250
-sudo mkdir -p /var/www
-sudo git clone https://github.com/gavintux/gamification.git /var/www/octalysis
-cd /var/www/octalysis
+sudo mkdir -p /var/www/html
+sudo git clone https://github.com/gavintux/gamification.git /var/www/html/octalysis
+cd /var/www/html/octalysis
 sudo bash deploy/setup-hetzner.sh
 ```
 
-接著編輯 `/var/www/octalysis/server/.env`，填入：
+接著編輯 `/var/www/html/octalysis/server/.env`，填入：
 ```ini
 PORT=3200
 HOST=127.0.0.1

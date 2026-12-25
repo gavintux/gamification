@@ -4,9 +4,9 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/var/www/octalysis/server
-EnvironmentFile=/var/www/octalysis/server/.env
-ExecStart=/usr/bin/node /var/www/octalysis/server/dist/index.js
+WorkingDirectory=/var/www/html/octalysis/server
+EnvironmentFile=/var/www/html/octalysis/server/.env
+ExecStart=/usr/bin/node /var/www/html/octalysis/server/dist/index.js
 Restart=always
 RestartSec=3
 StandardOutput=journal

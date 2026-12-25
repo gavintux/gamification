@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-APP_DIR="/var/www/octalysis"
+APP_DIR="/var/www/html/octalysis"
 REPO_URL="${1:-https://github.com/gavintux/gamification.git}"
 
 echo "==> 1. 檢查並安裝 Node.js 22 與 Git"
