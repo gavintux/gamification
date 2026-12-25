@@ -39,3 +39,15 @@ npm run dev
 ## 正式環境部署（Hetzner `95.217.152.250/octalysis/`）
 
 詳見 [`deploy/DEPLOY.md`](deploy/DEPLOY.md)。
+
+---
+
+## 📮 聯絡與贊助 (Support)
+
+如果您喜歡這套「我愛玩・遊戲化課程設計室」，歡迎透過以下方式聯繫作者或給予支持：
+
+* **作者**: Linkc
+* **個人網站**: [Linkc Portal](https://gavintux.github.io/yi/)
+* **Blog**: [Linkc's Blog](https://2blog.ilc.edu.tw/linkc/)
+
+<a href="https://www.buymeacoffee.com/gavintux" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
