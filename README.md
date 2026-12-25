@@ -1,4 +1,4 @@
-# 🐙 我愛玩・八爪課程設計室（Octalysis Course Studio）
+# 🐙 我愛玩・遊戲化課程設計室（Octalysis Course Studio）
 
 > 秉持 **「我愛玩（從愛出發 · 探訪自我 · 玩創未來）」** 教育理念，整合周郁凱 **Octalysis 八爪分析法** 與 **教育部 108 國小課綱零幻覺索引**，提供 **Web 互動平台** 與 **Obsidian `campus-gamification` Skill** 雙端無縫同步的國小遊戲化課程設計與診斷系統。
 

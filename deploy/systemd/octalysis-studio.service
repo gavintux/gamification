@@ -1,5 +1,5 @@
 [Unit]
-Description=Octalysis Course Studio API Server (我愛玩・八爪課程設計室)
+Description=Octalysis Course Studio API Server (我愛玩・遊戲化課程設計室)
 After=network.target
 
 [Service]

@@ -2,7 +2,7 @@
   "name": "octalysis-course-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "我愛玩・八爪課程設計室 — 國小遊戲化課程 Octalysis 分析與 108 課綱校訂課程生成平台",
+  "description": "我愛玩・遊戲化課程設計室 — 國小遊戲化課程 Octalysis 分析與 108 課綱校訂課程生成平台",
   "workspaces": [
     "shared",
     "server",
