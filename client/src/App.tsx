@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   OCTALYSIS_RUBRIC,
+  getCourseContextSpec,
   type AnalyzeCourseResult,
+  type CourseContextId,
   type GeneratedCoursePlan,
 } from '@octalysis/shared';
 import {
@@ -63,9 +65,15 @@ export default function App() {
 
   const [analyzeResult, setAnalyzeResult] = useState<AnalyzeCourseResult | null>(null);
   const [generatedPlan, setGeneratedPlan] = useState<GeneratedCoursePlan | null>(null);
-  const [prefillAnalyze, setPrefillAnalyze] = useState<{ title: string; text: string; key: number }>({
+  const [prefillAnalyze, setPrefillAnalyze] = useState<{
+    title: string;
+    text: string;
+    courseType: CourseContextId;
+    key: number;
+  }>({
     title: '',
     text: '',
+    courseType: 'school_based',
     key: 0,
   });
 
@@ -97,10 +105,12 @@ export default function App() {
 
   const handleGeneratedPlan = (plan: GeneratedCoursePlan) => {
     setGeneratedPlan(plan);
+    const ctx = getCourseContextSpec(plan.params.course_type);
+    const prefix = plan.params.grade ? `${plan.params.grade}年級` : ctx.short_zh;
     pushHistory({
       id: `g-${Date.now()}`,
       kind: 'generate',
-      title: `${plan.params.grade}年級｜${plan.params.title}`,
+      title: `${prefix}｜${plan.params.title}`,
       score100: plan.self_check.score_100,
       savedAt: plan.generated_at,
       generateData: plan,
@@ -130,7 +140,7 @@ export default function App() {
                 {OCTALYSIS_RUBRIC.brand}
               </h1>
               <p className="text-[11px] text-stone-500 hidden sm:block truncate">
-                108 課綱零幻覺校訂課程 × 周郁凱八爪分析法（Web ＋ Obsidian 雙端同步）
+                校訂・部定・社團・教師研習・樂齡 × 八爪動機 × 心流節奏 × 深層生態（Web ＋ Obsidian）
               </p>
             </div>
           </div>
@@ -193,7 +203,7 @@ export default function App() {
             }`}
           >
             <Sparkles size={20} />
-            <span>02 遊戲化校訂生成</span>
+            <span>02 遊戲化課程生成</span>
           </button>
         </div>
 
@@ -204,6 +214,7 @@ export default function App() {
             onRequireAuth={() => setAuthModalOpen(true)}
             initialTitle={prefillAnalyze.title}
             initialText={prefillAnalyze.text}
+            initialCourseType={prefillAnalyze.courseType}
             result={analyzeResult}
             onResult={handleAnalyzeResult}
           />
@@ -213,8 +224,8 @@ export default function App() {
             onRequireAuth={() => setAuthModalOpen(true)}
             plan={generatedPlan}
             onPlan={handleGeneratedPlan}
-            onSendToAnalyzer={(title, markdown) => {
-              setPrefillAnalyze({ title, text: markdown, key: Date.now() });
+            onSendToAnalyzer={(title, markdown, courseType) => {
+              setPrefillAnalyze({ title, text: markdown, courseType, key: Date.now() });
               setActiveTab('analyze');
             }}
           />

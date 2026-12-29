@@ -1,7 +1,9 @@
 import type {
   AnalyzeCourseResult,
+  CourseContextId,
   CourseParamInput,
   GeneratedCoursePlan,
+  PedagogyLensOptions,
   UpgradeCourseResult,
 } from '@octalysis/shared';
 
@@ -115,13 +117,31 @@ export async function uploadAndParseFile(file: File): Promise<{
   return handleJson(resp);
 }
 
+export async function fetchReferenceUrlApi(url: string): Promise<{
+  url: string;
+  title: string;
+  text: string;
+  charCount: number;
+}> {
+  const resp = await fetch(`${apiBase()}/fetch-url`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  return handleJson(resp);
+}
+
 export async function analyzeCourseApi(
   creds: AccessCredentials,
   payload: {
     courseText: string;
     courseTitle?: string;
+    courseType?: CourseContextId;
+    audience?: string;
     grade?: number;
     periods?: number;
+    durationMinutes?: number;
+    lenses?: Partial<PedagogyLensOptions>;
   },
 ): Promise<AnalyzeCourseResult> {
   const resp = await fetch(`${apiBase()}/analyze`, {
@@ -148,8 +168,15 @@ export async function upgradeCourseApi(
   creds: AccessCredentials,
   payload: {
     originalText: string;
+    courseType?: CourseContextId;
     beforeScores: Record<string, number>;
-    selectedWins: Array<{ title: string; target_drives: string[]; before: string; after: string }>;
+    selectedWins: Array<{
+      title: string;
+      lens?: 'octalysis' | 'flow' | 'deep_ecology';
+      target_drives: string[];
+      before: string;
+      after: string;
+    }>;
   },
 ): Promise<UpgradeCourseResult> {
   const resp = await fetch(`${apiBase()}/upgrade`, {
@@ -170,6 +197,70 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadBinaryFile(filename: string, bytes: Uint8Array, mime: string): void {
+  const safeCopy = new Uint8Array(bytes.byteLength);
+  safeCopy.set(bytes);
+  const blob = new Blob([safeCopy], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function exportPrintablePdf(printableHtml: string): boolean {
+  const win = window.open('', '_blank', 'width=960,height=820');
+  if (!win) {
+    window.print();
+    return false;
+  }
+  win.document.open();
+  win.document.write(printableHtml);
+  win.document.close();
+  setTimeout(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      // user may close window early
+    }
+  }, 350);
+  return true;
+}
+
+export async function exportToGoogleDocs(
+  richHtmlDocument: string,
+  plainText: string,
+): Promise<{ copiedRichHtml: boolean; openedWindow: boolean }> {
+  let copiedRichHtml = false;
+  try {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      const htmlBlob = new Blob([richHtmlDocument], { type: 'text/html' });
+      const textBlob = new Blob([plainText], { type: 'text/plain' });
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': htmlBlob,
+          'text/plain': textBlob,
+        }),
+      ]);
+      copiedRichHtml = true;
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(plainText);
+    }
+  } catch {
+    try {
+      await navigator.clipboard.writeText(plainText);
+    } catch {
+      // ignore clipboard permission errors
+    }
+  }
+  const win = window.open('https://docs.new', '_blank', 'noopener,noreferrer');
+  return { copiedRichHtml, openedWindow: Boolean(win) };
 }
 
 export function openInObsidian(filename: string, markdown: string): void {

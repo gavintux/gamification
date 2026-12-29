@@ -1,9 +1,14 @@
 import { useRef, useState } from 'react';
 import {
+  COURSE_CONTEXT_LIST,
+  DEEP_ECOLOGY_ELEMENTS,
+  DEEP_ECOLOGY_STANCES,
   OCTALYSIS_RUBRIC,
   SAMPLE_LESSON_TEXT,
+  getCourseContextSpec,
   type AnalyzeCourseResult,
   type CoreDriveId,
+  type CourseContextId,
   type UpgradeCourseResult,
 } from '@octalysis/shared';
 import {
@@ -12,10 +17,12 @@ import {
   Copy,
   Download,
   FileUp,
+  Leaf,
   Loader2,
   Printer,
   Sparkles,
   Wand2,
+  Waves,
 } from 'lucide-react';
 import {
   analyzeCourseApi,
@@ -32,6 +39,7 @@ interface Props {
   onRequireAuth: () => void;
   initialText?: string;
   initialTitle?: string;
+  initialCourseType?: CourseContextId;
   result: AnalyzeCourseResult | null;
   onResult: (res: AnalyzeCourseResult) => void;
 }
@@ -43,13 +51,19 @@ export function AnalyzerTab({
   onRequireAuth,
   initialText = '',
   initialTitle = '',
+  initialCourseType = 'school_based',
   result,
   onResult,
 }: Props) {
+  const [courseType, setCourseType] = useState<CourseContextId>(initialCourseType);
   const [courseTitle, setCourseTitle] = useState(initialTitle);
   const [courseText, setCourseText] = useState(initialText);
   const [grade, setGrade] = useState<string>('');
   const [periods, setPeriods] = useState<string>('');
+  const [audience, setAudience] = useState<string>('');
+  const [durationMinutes, setDurationMinutes] = useState<string>('');
+  const [flowLens, setFlowLens] = useState<boolean>(true);
+  const [deepEcologyLens, setDeepEcologyLens] = useState<boolean>(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,10 +92,13 @@ export function AnalyzerTab({
   };
 
   const handleLoadSample = () => {
+    setCourseType('school_based');
     setCourseTitle('攀樹初體驗：換個高度看大樹');
     setGrade('4');
     setPeriods('2');
     setCourseText(SAMPLE_LESSON_TEXT);
+    setFlowLens(true);
+    setDeepEcologyLens(true);
     setError(null);
   };
 
@@ -97,8 +114,21 @@ export function AnalyzerTab({
       const res = await analyzeCourseApi(credentials, {
         courseText,
         courseTitle: courseTitle.trim() || undefined,
-        grade: grade ? Number(grade) : undefined,
-        periods: periods ? Number(periods) : undefined,
+        courseType,
+        audience: audience.trim() || undefined,
+        grade: grade && (courseType === 'school_based' || courseType === 'mandated') ? Number(grade) : undefined,
+        periods:
+          periods && (courseType === 'school_based' || courseType === 'mandated' || courseType === 'club')
+            ? Number(periods)
+            : undefined,
+        durationMinutes:
+          durationMinutes && (courseType === 'teacher_workshop' || courseType === 'senior_learning')
+            ? Number(durationMinutes)
+            : undefined,
+        lenses: {
+          flow_learning: flowLens,
+          deep_ecology: deepEcologyLens,
+        },
       });
       onResult(res);
       setSelectedDrive(res.evaluation.upgrade_priorities[0]?.id ?? 'CD1');
@@ -122,6 +152,7 @@ export function AnalyzerTab({
       const selectedWins = result.quick_wins.filter((w) => checkedWinIds.includes(w.id));
       const up = await upgradeCourseApi(credentials, {
         originalText: courseText || result.markdown_report,
+        courseType: result.course_type ?? courseType,
         beforeScores: result.evaluation.scores,
         selectedWins,
       });
@@ -143,6 +174,8 @@ export function AnalyzerTab({
 
   const activeDriveDetail = result?.drive_analyses.find((d) => d.id === selectedDrive);
   const activeDriveMeta = DRIVES_META[selectedDrive];
+  const currentCtx = getCourseContextSpec(courseType);
+  const resultCtx = getCourseContextSpec(result?.course_type);
 
   return (
     <div className="space-y-8">
@@ -183,35 +216,102 @@ export function AnalyzerTab({
           </div>
         </div>
 
+        {/* Course Context Selector */}
+        <div className="mb-4">
+          <div className="flex flex-wrap gap-2 mb-2">
+            {COURSE_CONTEXT_LIST.map((ctx) => {
+              const active = courseType === ctx.id;
+              return (
+                <button
+                  key={ctx.id}
+                  type="button"
+                  onClick={() => setCourseType(ctx.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    active
+                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                      : 'bg-white text-stone-600 border-stone-200 hover:border-emerald-300 hover:text-emerald-900'
+                  }`}
+                >
+                  <span>{ctx.icon}</span>
+                  <span>{ctx.short_zh}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-stone-500">
+            <strong>{currentCtx.name_zh}：</strong>
+            {currentCtx.tagline}
+          </p>
+        </div>
+
         <div className="grid sm:grid-cols-3 gap-3 mb-4">
           <input
             type="text"
             value={courseTitle}
             onChange={(e) => setCourseTitle(e.target.value)}
-            placeholder="課程名稱（選填，上傳 .md 會自動帶入）"
+            placeholder="課程／單元／研習名稱（選填，上傳 .md 會自動帶入）"
             className="sm:col-span-1 rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
-          <select
-            value={grade}
-            onChange={(e) => setGrade(e.target.value)}
-            className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          >
-            <option value="">實施年級（選填）</option>
-            {[1, 2, 3, 4, 5, 6].map((g) => (
-              <option key={g} value={g}>
-                國小 {g} 年級
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            min={1}
-            max={120}
-            value={periods}
-            onChange={(e) => setPeriods(e.target.value)}
-            placeholder="總節數（選填，如 2 或 20）"
-            className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
+          {courseType === 'school_based' || courseType === 'mandated' ? (
+            <>
+              <select
+                value={grade}
+                onChange={(e) => setGrade(e.target.value)}
+                className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="">實施年級（選填）</option>
+                {[1, 2, 3, 4, 5, 6].map((g) => (
+                  <option key={g} value={g}>
+                    國小 {g} 年級
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                max={120}
+                value={periods}
+                onChange={(e) => setPeriods(e.target.value)}
+                placeholder={courseType === 'mandated' ? '總節數（如 1 節公開觀課、3 節）' : '總節數（選填，如 2 或 20）'}
+                className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </>
+          ) : (
+            <>
+              <input
+                type="text"
+                value={audience}
+                onChange={(e) => setAudience(e.target.value)}
+                placeholder={`參與對象（預設：${currentCtx.default_audience}）`}
+                className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              {courseType === 'club' ? (
+                <input
+                  type="number"
+                  min={1}
+                  max={80}
+                  value={periods}
+                  onChange={(e) => setPeriods(e.target.value)}
+                  placeholder="總節數（選填，如 16）"
+                  className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              ) : (
+                <input
+                  type="number"
+                  min={15}
+                  max={1440}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(e.target.value)}
+                  placeholder={
+                    courseType === 'teacher_workshop'
+                      ? '總時長分鐘（選填，如 180＝3小時）'
+                      : '單場時長分鐘（選填，如 90 或 120）'
+                  }
+                  className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              )}
+            </>
+          )}
         </div>
 
         <textarea
@@ -227,6 +327,62 @@ export function AnalyzerTab({
           className="w-full rounded-2xl border border-stone-300 p-4 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-stone-50/40"
         />
 
+        {/* Optional Pedagogy Diagnostic Lenses */}
+        <div className="mt-4 rounded-2xl bg-stone-50/90 border border-stone-200/80 p-4">
+          <div className="text-xs font-bold text-stone-600 mb-2.5">
+            輔助診斷透鏡（八爪計分主骨幹不變，可同步疊加課堂節奏與生態價值視角）
+          </div>
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            <label
+              className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-all ${
+                flowLens
+                  ? 'bg-sky-50/80 border-sky-300 text-sky-950'
+                  : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={flowLens}
+                onChange={(e) => setFlowLens(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-sky-700"
+              />
+              <div className="text-xs leading-relaxed">
+                <div className="font-bold flex items-center gap-1.5">
+                  <Waves size={14} className="text-sky-700" />
+                  <span>心流學習法節奏診斷（通用推薦）</span>
+                </div>
+                <p className="text-[11px] opacity-80 mt-0.5">
+                  檢核「喚醒熱情→培養專注→直接體驗→分享啟發」動靜曲線，揪出亢奮過頭與先說教陷阱。
+                </p>
+              </div>
+            </label>
+
+            <label
+              className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-all ${
+                deepEcologyLens
+                  ? 'bg-emerald-50/80 border-emerald-400 text-emerald-950'
+                  : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={deepEcologyLens}
+                onChange={(e) => setDeepEcologyLens(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-emerald-700"
+              />
+              <div className="text-xs leading-relaxed">
+                <div className="font-bold flex items-center gap-1.5">
+                  <Leaf size={14} className="text-emerald-700" />
+                  <span>深層生態學價值透鏡（自然／校本推薦）</span>
+                </div>
+                <p className="text-[11px] opacity-80 mt-0.5">
+                  檢視淺／深層生態立場、生態智慧七元素、年段縱貫軸，與 CD4 歸屬守護／簡單低耗材張力。
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+
         {error && (
           <div className="mt-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800 flex items-start gap-2">
             <AlertTriangle size={17} className="shrink-0 mt-0.5" />
@@ -236,7 +392,7 @@ export function AnalyzerTab({
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-stone-400">
-            目前字數：{courseText.length.toLocaleString()} 字 ｜ 國小白帽健康基準：白帽 ≥ 55%、CD8 維持 2–5 分
+            目前字數：{courseText.length.toLocaleString()} 字 ｜ 檢核模式：{currentCtx.icon} {currentCtx.short_zh}
           </span>
           <button
             type="button"
@@ -257,7 +413,11 @@ export function AnalyzerTab({
           <section className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
             <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold mb-2">
+                <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold mb-2">
+                  <span>
+                    {resultCtx.icon} {resultCtx.short_zh}
+                  </span>
+                  <span>·</span>
                   <span>{result.evaluation.health_badge}</span>
                   <span>·</span>
                   <span>
@@ -450,6 +610,196 @@ export function AnalyzerTab({
             </section>
           )}
 
+          {/* Flow Learning Rhythm Diagnosis Card */}
+          {result.flow_diagnosis && (
+            <section className="bg-white rounded-3xl border border-sky-200/80 shadow-sm p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 mb-1">
+                    <Waves size={15} />
+                    <span>課堂微節奏檢核（Flow Learning）</span>
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">心流學習法四階段能量曲線診斷</h3>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    result.flow_diagnosis.overall_status === 'green'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : result.flow_diagnosis.overall_status === 'yellow'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-800'
+                  }`}
+                >
+                  {result.flow_diagnosis.overall_status === 'green'
+                    ? '🟢 動靜有致・心流順暢'
+                    : result.flow_diagnosis.overall_status === 'yellow'
+                      ? '🟡 節奏可再收斂優化'
+                      : '🔴 動靜斷層・宜調整節奏'}
+                </span>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-2xl bg-sky-50/70 p-3.5 text-sky-950 leading-relaxed">
+                  <div className="font-bold text-sky-800 mb-1">能量曲線總評</div>
+                  {result.flow_diagnosis.rhythm_summary}
+                </div>
+                <div className="rounded-2xl bg-stone-50 p-3.5 text-stone-700 leading-relaxed">
+                  <div className="font-bold text-stone-600 mb-1">五大帶領原則檢核（先觀察體驗、再說話）</div>
+                  {result.flow_diagnosis.five_principles_check}
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {result.flow_diagnosis.stages.map((st, idx) => {
+                  const badge =
+                    st.status === 'green'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : st.status === 'yellow'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-800';
+                  const dot = st.status === 'green' ? '🟢 到位' : st.status === 'yellow' ? '🟡 待微調' : '🔴 缺漏';
+                  return (
+                    <div key={st.stage} className="rounded-2xl border border-sky-100 bg-sky-50/25 p-4">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-bold text-sm text-slate-900">
+                          {idx + 1}. {st.name_zh}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}`}>{dot}</span>
+                      </div>
+                      <div className="text-[11px] font-semibold text-sky-700 mb-1.5">{st.energy_note}</div>
+                      <p className="text-xs text-stone-600 leading-relaxed">{st.observation}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {result.flow_diagnosis.traps.length > 0 ? (
+                <div className="space-y-2">
+                  {result.flow_diagnosis.traps.map((t) => (
+                    <div
+                      key={t.code}
+                      className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950 flex items-start gap-2"
+                    >
+                      <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600" />
+                      <span>
+                        <strong>{t.label}：</strong>
+                        {t.detail}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-4 py-2.5 text-xs text-emerald-900">
+                  ✅ 未偵測到「亢奮過頭」、「先說教後體驗」或「玩完就散」地雷。
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Deep Ecology Value Lens Diagnosis Card */}
+          {result.deep_ecology_diagnosis && (
+            <section className="bg-white rounded-3xl border border-emerald-200/80 shadow-sm p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-1">
+                    <Leaf size={15} />
+                    <span>價值底層透鏡（Deep Ecology · Ecosophy T）</span>
+                  </div>
+                  <h3 className="text-lg font-bold text-emerald-950">深層生態學世界觀與七元素診斷</h3>
+                </div>
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">
+                  目前定位：{result.deep_ecology_diagnosis.stance_label}
+                </span>
+              </div>
+
+              {/* 4-Step Stance Spectrum */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {DEEP_ECOLOGY_STANCES.map((s) => {
+                  const active = result.deep_ecology_diagnosis?.stance === s.id;
+                  return (
+                    <div
+                      key={s.id}
+                      className={`rounded-2xl border p-3 text-xs transition-all ${
+                        active
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-stone-50/70 text-stone-500 border-stone-200/80'
+                      }`}
+                    >
+                      <div className="font-bold">
+                        L{s.level} · {s.label}
+                      </div>
+                      <p className={`text-[11px] mt-1 leading-snug ${active ? 'text-emerald-100' : 'text-stone-400'}`}>
+                        {s.description}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-sm text-stone-700 leading-relaxed bg-emerald-50/50 rounded-2xl p-3.5">
+                {result.deep_ecology_diagnosis.stance_summary}
+              </p>
+
+              {/* 7 Ecological Wisdom Elements */}
+              <div>
+                <div className="text-xs font-bold text-stone-600 mb-2">
+                  生態智慧七元素檢核（亮燈為本教案已自然融入之元素，建議至少 1–2 項）
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {DEEP_ECOLOGY_ELEMENTS.map((el) => {
+                    const hit = result.deep_ecology_diagnosis?.elements_detected.includes(el.id);
+                    return (
+                      <span
+                        key={el.id}
+                        title={el.summary}
+                        className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                          hit
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-stone-50 text-stone-400 border-stone-200'
+                        }`}
+                      >
+                        {hit ? '✦ ' : ''}
+                        {el.name_zh}
+                      </span>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-stone-600 mt-2">
+                  <strong>延伸建議：</strong>
+                  {result.deep_ecology_diagnosis.elements_missing_suggestion}
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-2xl bg-stone-50 p-3.5 text-stone-700 leading-relaxed">
+                  <div className="font-bold text-stone-600 mb-1">年段縱貫軸線適配度</div>
+                  {result.deep_ecology_diagnosis.grade_axis_fit}
+                </div>
+                <div className="rounded-2xl bg-stone-50 p-3.5 text-stone-700 leading-relaxed">
+                  <div className="font-bold text-stone-600 mb-1">質疑追問 → 圍裙圖生活實踐</div>
+                  {result.deep_ecology_diagnosis.inquiry_to_action}
+                </div>
+              </div>
+
+              {result.deep_ecology_diagnosis.tension_alerts.length > 0 && (
+                <div className="space-y-2">
+                  {result.deep_ecology_diagnosis.tension_alerts.map((msg, i) => (
+                    <div
+                      key={i}
+                      className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950 flex items-start gap-2"
+                    >
+                      <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600" />
+                      <span>
+                        <strong>遊戲化 × 深層生態張力提醒：</strong>
+                        {msg}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Top 3 Quick Wins + Mode C Micro-Upgrade */}
           <section className="bg-white rounded-3xl border border-stone-200/80 shadow-sm p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -500,6 +850,16 @@ export function AnalyzerTab({
                           <span className="font-extrabold text-stone-900">
                             建議 {idx + 1}｜{w.title}
                           </span>
+                          {w.lens === 'flow' && (
+                            <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">
+                              🌊 心流節奏
+                            </span>
+                          )}
+                          {w.lens === 'deep_ecology' && (
+                            <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-900 text-xs font-bold">
+                              🌿 深層生態
+                            </span>
+                          )}
                           {w.target_drives.map((d) => (
                             <span
                               key={d}

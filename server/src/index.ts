@@ -7,20 +7,31 @@ import multer from 'multer';
 import { z } from 'zod';
 import {
   ALL_DRIVES,
+  DEFAULT_COURSE_CONTEXT,
+  DEFAULT_PEDAGOGY_LENSES,
   OCTALYSIS_RUBRIC,
   SCHOOL_PROFILE_PRESETS,
   buildAnalysisMarkdown,
   buildCampusCourseMarkdown,
+  evaluateContextAlerts,
   evaluateOctalysis,
+  getCourseContextSpec,
+  getDeepEcologyGradeAxis,
+  normalizeDeepEcologyDiagnosis,
+  normalizeDeepEcologyElements,
+  normalizeFlowDiagnosis,
   parseObsidianMarkdown,
   validateCourseParams,
   type AnalyzeCourseResult,
   type CoreDriveId,
+  type CourseContextId,
   type DriveAnalysisItem,
   type GeneratedCoursePlan,
   type OctalysisScores,
+  type PedagogyLensOptions,
   type PlayerJourneyItem,
   type QuickWinSuggestion,
+  type ReferenceSourceMeta,
   type SchoolProfilePreset,
   type UpgradeCourseResult,
 } from '@octalysis/shared';
@@ -32,6 +43,7 @@ import {
   buildGenerateCoursePrompt,
   buildUpgradeCoursePrompt,
 } from './prompts.js';
+import { fetchSafeUrlContent } from './urlFetcher.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3200);
@@ -59,7 +71,7 @@ app.use(
     allowedHeaders: ['Content-Type', 'X-School-Passcode', 'X-Gemini-Api-Key'],
   }),
 );
-app.use(express.json({ limit: '250kb' }));
+app.use(express.json({ limit: '20mb' }));
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -140,12 +152,48 @@ app.post('/api/parse-file', upload.single('file'), async (req, res) => {
   }
 });
 
+// 4b. Safe URL content fetcher for reference teaching materials
+const FetchUrlBodySchema = z.object({
+  url: z.string().min(8, '請輸入有效的 http:// 或 https:// 網址。').max(2000),
+});
+
+app.post('/api/fetch-url', aiRateLimiter, async (req, res) => {
+  try {
+    const parsedBody = FetchUrlBodySchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({ error: parsedBody.error.issues[0]?.message || '網址格式錯誤。' });
+      return;
+    }
+    const fetched = await fetchSafeUrlContent(parsedBody.data.url);
+    res.json(fetched);
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? err.message : '網頁內容讀取失敗，建議改貼重點文字。',
+    });
+  }
+});
+
 // 5. Feature 01 — Octalysis Course Analyzer
+const CourseTypeSchema = z
+  .enum(['school_based', 'mandated', 'club', 'teacher_workshop', 'senior_learning'])
+  .optional();
+
+const LensesSchema = z
+  .object({
+    flow_learning: z.boolean().optional(),
+    deep_ecology: z.boolean().optional(),
+  })
+  .optional();
+
 const AnalyzeBodySchema = z.object({
   courseText: z.string().min(20, '課程內容至少需 20 字以上，才能進行有效的八爪分析。').max(60000),
   courseTitle: z.string().optional(),
+  courseType: CourseTypeSchema,
+  audience: z.string().optional(),
   grade: z.number().int().min(1).max(6).optional(),
   periods: z.number().positive().optional(),
+  durationMinutes: z.number().positive().optional(),
+  lenses: LensesSchema,
   model: z.string().optional(),
 });
 
@@ -155,6 +203,8 @@ interface RawAiAnalyzePayload {
   scores?: Partial<Record<CoreDriveId, number>>;
   drive_analyses?: DriveAnalysisItem[];
   player_journey?: PlayerJourneyItem[];
+  flow_diagnosis?: unknown;
+  deep_ecology_diagnosis?: unknown;
   quick_wins?: QuickWinSuggestion[];
 }
 
@@ -166,17 +216,36 @@ app.post('/api/analyze', aiRateLimiter, resolveAiAuth, async (req, res) => {
       return;
     }
 
-    const { courseText, courseTitle, grade, periods, model } = parsedBody.data;
+    const {
+      courseText,
+      courseTitle,
+      courseType: rawCourseType,
+      audience,
+      grade,
+      periods,
+      durationMinutes,
+      lenses: rawLenses,
+      model,
+    } = parsedBody.data;
+    const courseType: CourseContextId = rawCourseType ?? DEFAULT_COURSE_CONTEXT;
     const mdMeta = parseObsidianMarkdown(courseText);
     const resolvedTitle = courseTitle?.trim() || mdMeta.title || '未命名課程';
     const resolvedGrade = grade ?? mdMeta.grade;
     const resolvedPeriods = periods ?? mdMeta.periods;
+    const lenses: PedagogyLensOptions = {
+      flow_learning: rawLenses?.flow_learning ?? DEFAULT_PEDAGOGY_LENSES.flow_learning,
+      deep_ecology: rawLenses?.deep_ecology ?? DEFAULT_PEDAGOGY_LENSES.deep_ecology,
+    };
 
     const { systemInstruction, userPrompt } = buildAnalyzePrompt({
       courseText,
       courseTitle: resolvedTitle,
+      courseType,
+      audience: audience?.trim() || undefined,
       grade: resolvedGrade,
       periods: resolvedPeriods,
+      durationMinutes,
+      lenses,
     });
 
     const aiData = await callGeminiJson<RawAiAnalyzePayload>({
@@ -186,7 +255,7 @@ app.post('/api/analyze', aiRateLimiter, resolveAiAuth, async (req, res) => {
       userPrompt,
       requestedModel: model,
       temperature: 0.4,
-      maxOutputTokens: 6144,
+      maxOutputTokens: lenses.flow_learning || lenses.deep_ecology ? 8192 : 6144,
     });
 
     // Build scores reliably from aiData.scores or aiData.drive_analyses
@@ -199,8 +268,13 @@ app.post('/api/analyze', aiRateLimiter, resolveAiAuth, async (req, res) => {
       }
     }
 
-    // Deterministic math & elementary health alerts (never hallucinated!)
-    const evaluation = evaluateOctalysis(rawScores);
+    // Deterministic math & audience-aware health alerts (never hallucinated!)
+    const baseEvaluation = evaluateOctalysis(rawScores);
+    const contextAlerts = evaluateContextAlerts(baseEvaluation.scores, courseType);
+    const evaluation = {
+      ...baseEvaluation,
+      alerts: [...baseEvaluation.alerts, ...contextAlerts],
+    };
 
     const driveAnalyses: DriveAnalysisItem[] = ALL_DRIVES.map((id) => {
       const found = aiData.drive_analyses?.find((x) => x.id === id);
@@ -213,14 +287,27 @@ app.post('/api/analyze', aiRateLimiter, resolveAiAuth, async (req, res) => {
       };
     });
 
+    const flow_diagnosis = lenses.flow_learning
+      ? normalizeFlowDiagnosis(aiData.flow_diagnosis)
+      : undefined;
+    const deep_ecology_diagnosis = lenses.deep_ecology
+      ? normalizeDeepEcologyDiagnosis(aiData.deep_ecology_diagnosis, resolvedGrade)
+      : undefined;
+
     const partialResult: Omit<AnalyzeCourseResult, 'markdown_report'> = {
       course_title: aiData.course_title?.trim() || resolvedTitle,
+      course_type: courseType,
+      audience: audience?.trim() || getCourseContextSpec(courseType).default_audience,
       grade: resolvedGrade,
       periods: resolvedPeriods,
+      duration_minutes: durationMinutes,
+      lenses,
       executive_summary: aiData.executive_summary || evaluation.tier.summary,
       evaluation,
       drive_analyses: driveAnalyses,
       player_journey: Array.isArray(aiData.player_journey) ? aiData.player_journey : [],
+      flow_diagnosis,
+      deep_ecology_diagnosis,
       quick_wins: Array.isArray(aiData.quick_wins) ? aiData.quick_wins.slice(0, 4) : [],
       analyzed_at: new Date().toISOString(),
     };
@@ -239,18 +326,47 @@ app.post('/api/analyze', aiRateLimiter, resolveAiAuth, async (req, res) => {
   }
 });
 
-// 6. Feature 02 — Gamified School-Based Course Generator
+const ReferenceAttachmentSchema = z.object({
+  name: z.string().min(1).max(200),
+  mime_type: z.enum(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']),
+  data_base64: z.string().min(10).max(6_500_000, '單一教材檔案（PDF／圖片）請控制在 4.5 MB 以內。'),
+  size_bytes: z.number().nonnegative().optional(),
+});
+
+// 6. Feature 02 — Gamified Course Generator (All 5 Contexts)
 const GenerateBodySchema = z.object({
   title: z.string().min(2, '請輸入課程名稱（至少 2 字）').max(120),
-  grade: z.number().int().min(1).max(6),
+  course_type: CourseTypeSchema,
+  grade: z.number().int().min(1).max(6).optional(),
+  publisher: z.string().max(40).optional(),
+  audience: z.string().max(120).optional(),
   periods: z.number().positive().optional(),
   weekly_periods: z.number().positive().optional(),
   weeks: z.number().int().min(1).max(40).optional(),
+  sessions: z.number().int().min(1).max(40).optional(),
+  duration_hours: z.number().positive().max(40).optional(),
+  session_minutes: z.number().int().min(15).max(480).optional(),
+  is_open_class: z.boolean().optional(),
   semester: z.string().optional(),
   subjects: z.array(z.string()).optional(),
   elastic_category: z.string().optional(),
-  theme: z.enum(['expedition', 'mystery', 'community', 'maker']).optional(),
+  theme: z
+    .enum([
+      'expedition',
+      'mystery',
+      'community',
+      'maker',
+      'contemplative',
+      'storytelling',
+      'coop_challenge',
+      'salon',
+    ])
+    .optional(),
   issues: z.string().optional(),
+  lenses: LensesSchema,
+  reference_material: z.string().max(40000).optional(),
+  reference_urls: z.array(z.string().max(2000)).max(6).optional(),
+  reference_attachments: z.array(ReferenceAttachmentSchema).max(3, '最多可同時附加 3 份 PDF／課本圖檔。').optional(),
   school_profile: z
     .object({
       id: z.string(),
@@ -259,6 +375,7 @@ const GenerateBodySchema = z.object({
       school_vision: z.array(z.string()),
       local_resources: z.string(),
       philosophy_note: z.string(),
+      default_lenses: LensesSchema,
     })
     .optional(),
   model: z.string().optional(),
@@ -267,6 +384,7 @@ const GenerateBodySchema = z.object({
 interface RawAiGeneratePayload {
   design_rationale: string;
   student_analysis: string;
+  plain_summary?: { why_kids_love_it?: string; opening_hook_plain?: string };
   worldview: { story_hook: string; hero_role: string; signature_artifact: string };
   curriculum: {
     general_core: string[];
@@ -284,6 +402,19 @@ interface RawAiGeneratePayload {
     white_hat_engine: string;
     ownership_social: string;
     curiosity_guardrail: string;
+  };
+  flow_blueprint?: {
+    rhythm_strategy?: string;
+    five_principles_guardrail?: string;
+    stage_transitions?: string;
+  };
+  deep_ecology_blueprint?: {
+    grade_axis_stage?: string;
+    selected_elements?: unknown;
+    worldview_shift?: string;
+    inquiry_prompt?: string;
+    apron_action?: string;
+    simple_means_note?: string;
   };
   weekly_schedule: GeneratedCoursePlan['weekly_schedule'];
   grasps: GeneratedCoursePlan['grasps'];
@@ -303,33 +434,68 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
     }
 
     const input = parsedBody.data;
+    const schoolProfile: SchoolProfilePreset = input.school_profile
+      ? {
+          ...input.school_profile,
+          default_lenses: input.school_profile.default_lenses
+            ? {
+                flow_learning:
+                  input.school_profile.default_lenses.flow_learning ?? DEFAULT_PEDAGOGY_LENSES.flow_learning,
+                deep_ecology:
+                  input.school_profile.default_lenses.deep_ecology ?? DEFAULT_PEDAGOGY_LENSES.deep_ecology,
+              }
+            : undefined,
+        }
+      : SCHOOL_PROFILE_PRESETS[0];
+
     const params = validateCourseParams({
       title: input.title,
+      course_type: input.course_type,
       grade: input.grade,
-      periods: input.periods ?? (input.weekly_periods ? undefined : 20),
+      publisher: input.publisher,
+      audience: input.audience,
+      periods: input.periods,
       weekly_periods: input.weekly_periods,
       weeks: input.weeks,
+      sessions: input.sessions,
+      duration_hours: input.duration_hours,
+      session_minutes: input.session_minutes,
+      is_open_class: input.is_open_class,
       semester: input.semester,
       subjects: input.subjects,
       elastic_category: input.elastic_category,
       theme: input.theme,
       issues: input.issues,
+      lenses: input.lenses,
+      school_profile: schoolProfile,
     });
 
-    const schoolProfile: SchoolProfilePreset = input.school_profile ?? SCHOOL_PROFILE_PRESETS[0];
+    // Zero-hallucination server-side MOE 108 curriculum lookup (only for school_based & mandated)
+    const curriculum =
+      params.uses_moe_108 && params.grade
+        ? lookupCurriculum({
+            subjects: params.subjects,
+            grade: params.grade,
+            query: params.title,
+            issuesQuery: input.issues,
+          })
+        : null;
 
-    // Zero-hallucination server-side MOE 108 curriculum lookup
-    const curriculum = lookupCurriculum({
-      subjects: params.subjects,
-      grade: params.grade,
-      query: params.title,
-      issuesQuery: input.issues,
-    });
+    const referenceUrls = (input.reference_urls ?? []).map((u) => u.trim()).filter(Boolean);
+    const referenceAttachments = input.reference_attachments ?? [];
+    const totalBase64Len = referenceAttachments.reduce((acc, a) => acc + a.data_base64.length, 0);
+    if (totalBase64Len > 14_000_000) {
+      res.status(400).json({ error: '所有附加的 PDF／課本圖檔合計請控制在 10 MB 以內。' });
+      return;
+    }
 
     const { systemInstruction, userPrompt } = buildGenerateCoursePrompt({
       params,
       curriculum,
       schoolProfile,
+      referenceMaterial: input.reference_material,
+      referenceUrls,
+      referenceAttachmentNames: referenceAttachments.map((a) => a.name),
     });
 
     const aiPlan = await callGeminiJson<RawAiGeneratePayload>({
@@ -337,15 +503,63 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
       authMode: req.aiAuth!.mode,
       systemInstruction,
       userPrompt,
+      attachments: referenceAttachments.map((a) => ({
+        mimeType: a.mime_type,
+        dataBase64: a.data_base64,
+      })),
       requestedModel: input.model,
       temperature: 0.65,
       maxOutputTokens: 8192,
     });
 
-    // Deterministic Octalysis self-check loop
-    const self_check = evaluateOctalysis(
-      aiPlan.self_check_scores ?? { CD1: 8, CD2: 8, CD3: 8, CD4: 8, CD5: 8, CD6: 5, CD7: 8, CD8: 3 },
+    const reference_sources: ReferenceSourceMeta[] = [
+      ...referenceAttachments.map((a) => ({ kind: 'file' as const, label: a.name })),
+      ...referenceUrls.map((u) => ({ kind: 'url' as const, label: u, url: u })),
+      ...(input.reference_material?.trim()
+        ? [
+            {
+              kind: 'text' as const,
+              label: `文字教材／摘要（${input.reference_material.trim().length.toLocaleString()} 字）`,
+            },
+          ]
+        : []),
+    ];
+
+    // Deterministic Octalysis self-check loop + audience guardrails
+    const baseSelfCheck = evaluateOctalysis(
+      aiPlan.self_check_scores ?? { CD1: 8, CD2: 8, CD3: 8, CD4: 8, CD5: 8, CD6: 4, CD7: 8, CD8: 2 },
     );
+    const self_check = {
+      ...baseSelfCheck,
+      alerts: [...baseSelfCheck.alerts, ...evaluateContextAlerts(baseSelfCheck.scores, params.course_type)],
+    };
+
+    const flow_blueprint =
+      params.lenses.flow_learning && aiPlan.flow_blueprint
+        ? {
+            rhythm_strategy: aiPlan.flow_blueprint.rhythm_strategy || '',
+            five_principles_guardrail: aiPlan.flow_blueprint.five_principles_guardrail || '',
+            stage_transitions: aiPlan.flow_blueprint.stage_transitions || '',
+          }
+        : undefined;
+
+    const deep_ecology_blueprint =
+      params.lenses.deep_ecology && aiPlan.deep_ecology_blueprint
+        ? {
+            grade_axis_stage:
+              aiPlan.deep_ecology_blueprint.grade_axis_stage ||
+              (params.uses_moe_108
+                ? getDeepEcologyGradeAxis(params.grade).title
+                : `${getCourseContextSpec(params.course_type).short_zh}・深層生態實踐軸`),
+            selected_elements: normalizeDeepEcologyElements(
+              aiPlan.deep_ecology_blueprint.selected_elements,
+            ),
+            worldview_shift: aiPlan.deep_ecology_blueprint.worldview_shift || '',
+            inquiry_prompt: aiPlan.deep_ecology_blueprint.inquiry_prompt || '',
+            apron_action: aiPlan.deep_ecology_blueprint.apron_action || '',
+            simple_means_note: aiPlan.deep_ecology_blueprint.simple_means_note || '',
+          }
+        : undefined;
 
     const partialPlan: Omit<GeneratedCoursePlan, 'markdown'> = {
       params,
@@ -353,6 +567,14 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
       school_vision: schoolProfile.school_vision,
       design_rationale: aiPlan.design_rationale || '',
       student_analysis: aiPlan.student_analysis || '',
+      plain_summary:
+        aiPlan.plain_summary?.why_kids_love_it || aiPlan.plain_summary?.opening_hook_plain
+          ? {
+              why_kids_love_it: aiPlan.plain_summary?.why_kids_love_it || aiPlan.design_rationale || '',
+              opening_hook_plain:
+                aiPlan.plain_summary?.opening_hook_plain || aiPlan.worldview?.story_hook || '',
+            }
+          : undefined,
       worldview: aiPlan.worldview || { story_hook: '', hero_role: '', signature_artifact: '' },
       curriculum: {
         general_core: aiPlan.curriculum?.general_core ?? [],
@@ -371,6 +593,8 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
         ownership_social: '',
         curiosity_guardrail: '',
       },
+      flow_blueprint,
+      deep_ecology_blueprint,
       weekly_schedule: Array.isArray(aiPlan.weekly_schedule) ? aiPlan.weekly_schedule : [],
       grasps: aiPlan.grasps || {
         goal: '',
@@ -384,6 +608,7 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
       minimal_props: Array.isArray(aiPlan.minimal_props) ? aiPlan.minimal_props : [],
       safety_and_resources: aiPlan.safety_and_resources || '',
       differentiation_note: aiPlan.differentiation_note || '',
+      reference_sources: reference_sources.length > 0 ? reference_sources : undefined,
       self_check,
       generated_at: new Date().toISOString(),
     };
@@ -405,11 +630,13 @@ app.post('/api/generate', aiRateLimiter, resolveAiAuth, async (req, res) => {
 // 7. Mode C — One-click micro-upgrade of an analyzed course
 const UpgradeBodySchema = z.object({
   originalText: z.string().min(20).max(60000),
+  courseType: CourseTypeSchema,
   beforeScores: z.record(z.string(), z.number()),
   selectedWins: z
     .array(
       z.object({
         title: z.string(),
+        lens: z.enum(['octalysis', 'flow', 'deep_ecology']).optional(),
         target_drives: z.array(z.string()),
         before: z.string(),
         after: z.string(),
@@ -427,9 +654,10 @@ app.post('/api/upgrade', aiRateLimiter, resolveAiAuth, async (req, res) => {
       return;
     }
 
-    const { originalText, beforeScores, selectedWins, model } = parsedBody.data;
+    const { originalText, courseType, beforeScores, selectedWins, model } = parsedBody.data;
     const { systemInstruction, userPrompt } = buildUpgradeCoursePrompt({
       originalText,
+      courseType,
       selectedWins,
       beforeScores,
     });

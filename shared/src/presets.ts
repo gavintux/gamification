@@ -1,4 +1,17 @@
-import type { SchoolProfilePreset } from './types.js';
+import type { CoreDriveId, SchoolProfilePreset } from './types.js';
+
+export const TEXTBOOK_PUBLISHERS = ['康軒', '翰林', '南一', '自編／其他'] as const;
+
+export const PLAIN_DRIVE_GLOSSARY: Record<CoreDriveId, { short: string; plain: string }> = {
+  CD1: { short: '有意義的任務', plain: '讓學生覺得自己在幫忙解決一件有價值的真問題' },
+  CD2: { short: '看得見進步', plain: '關卡由淺入深，每跨一步都能感受到「我做到了」' },
+  CD3: { short: '有選擇與創作', plain: '不只一種標準答案，學生能自己決定做法並馬上看到回饋' },
+  CD4: { short: '專屬感與歸屬', plain: '擁有屬於自己的手冊、作品或守護對象，會想把它做好' },
+  CD5: { short: '夥伴合作互動', plain: '透過分工互助、互相欣賞與分享，讓每個人都被需要' },
+  CD6: { short: '節奏與期待感', plain: '分段解鎖任務或適度時間框，保持新鮮與期待而非焦慮' },
+  CD7: { short: '好奇心與驚喜', plain: '藏著懸念提問、神秘線索或生活彩蛋，讓人想一探究竟' },
+  CD8: { short: '安全守護界線', plain: '用溫和正向的守護感取代扣分處罰，讓犯錯也安心' },
+};
 
 export const SCHOOL_PROFILE_PRESETS: SchoolProfilePreset[] = [
   {
@@ -9,7 +22,8 @@ export const SCHOOL_PROFILE_PRESETS: SchoolProfilePreset[] = [
     local_resources:
       '天送埤文物室、福山營地、懷舊老車站、拳頭姆步道、長埤湖、清水地熱、安農溪源頭、三星在地農業（上將梨、銀柳、三星蔥）、林鐵伐木歷史、民俗社團（舞獅、陀螺、陶笛、花鼓）與校園大樹自然場域',
     philosophy_note:
-      '核心理念「我愛玩（從愛出發・探訪自我・玩創未來）」，重視體驗教育、戶外與正念覺察、優勢視角、先連結關係再學習，拒絕罐頭官腔與零和排名競爭。',
+      '核心理念「我愛玩（從愛出發・探訪自我・玩創未來）」，以深層生態學為價值底層、心流學習法為課堂節奏，重視體驗教育、戶外與正念覺察、優勢視角、先連結關係再學習，拒絕罐頭官腔與零和排名競爭。',
+    default_lenses: { flow_learning: true, deep_ecology: false },
   },
   {
     id: 'general-elementary',
@@ -19,6 +33,7 @@ export const SCHOOL_PROFILE_PRESETS: SchoolProfilePreset[] = [
     local_resources: '校園生態與圖書館、鄰近社區老街或公園、平板載具與創客教室',
     philosophy_note:
       '以白帽正向動機、真實生活探究與合作共創為主軸，兼顧基礎生扶助鷹架與延伸挑戰，重視低備課負擔與課堂可落地性。',
+    default_lenses: { flow_learning: true, deep_ecology: false },
   },
   {
     id: 'nature-scout',
@@ -27,7 +42,8 @@ export const SCHOOL_PROFILE_PRESETS: SchoolProfilePreset[] = [
     school_vision: ['親近自然', '自主探索', '團隊共好'],
     local_resources: '校園樹木與生態池、周邊步道與溪流、簡易童軍繩索與戶外觀測器材',
     philosophy_note:
-      '結合 LNT 無痕山林、深層生態學與童軍小隊制精神，讓孩子在真實場域動手解題、彼此守護。',
+      '結合 LNT 無痕山林、深層生態學、心流學習法與童軍小隊制精神，讓孩子在真實場域動手解題、彼此守護。',
+    default_lenses: { flow_learning: true, deep_ecology: false },
   },
 ];
 
