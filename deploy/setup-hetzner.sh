@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hetzner Rocky Linux 首次初始化腳本（掛載於 http://95.217.152.250/octalysis/）
+# Rocky Linux VPS 首次初始化腳本（掛載於 /octalysis/）
 # 執行方式：sudo bash deploy/setup-hetzner.sh
 
 set -euo pipefail
@@ -59,4 +59,4 @@ echo "✅ 初始化完成！"
 echo "請編輯 ${APP_DIR}/server/.env 填入 GEMINI_API_KEY 與 SCHOOL_PASSCODE 後執行："
 echo "  sudo systemctl restart octalysis-studio"
 echo "  curl http://127.0.0.1/octalysis/api/health"
-echo "網站網址：http://95.217.152.250/octalysis/"
+echo "網站路徑：http://<YOUR_SERVER_IP>/octalysis/"

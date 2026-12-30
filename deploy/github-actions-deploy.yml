@@ -61,4 +61,4 @@ jobs:
             echo ""
             curl -fsS http://127.0.0.1/octalysis/api/health
             echo ""
-            echo "Deploy completed! Live at http://95.217.152.250/octalysis/"
+            echo "Deploy completed! Live at /octalysis/"

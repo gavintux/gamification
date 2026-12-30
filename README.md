@@ -64,7 +64,7 @@ npm test
 npm run dev
 ```
 
-## 正式環境部署（Hetzner `95.217.152.250/octalysis/`）
+## 正式環境部署（Linux VPS `/octalysis/`）
 
 詳見 [`deploy/DEPLOY.md`](deploy/DEPLOY.md)。
 
